@@ -26,7 +26,7 @@ type_out(r"""
 #   ███████║╚██████╔╝███████╗                 #
 #   ╚══════╝ ╚═════╝ ╚══════╝                 #
 #                                             #
-#          Sol by Toni v.01                   #
+#          Sol by Toni v.01.1                 #
 #                                             #
 #        "Sometimes Offers Logic."            #
 ###############################################
@@ -42,7 +42,6 @@ import json
 from warmode import War_Tactics  # Importing War_Tactics from warmode.py
 from solsass import SASS_LEVELS, DEFAULT_SASS_LEVEL  # Importing sass levels
 
-
 # BOT CONFIGURATION
 BOT_NAME = "Sol"
 MODEL = "llama3.1"  # Change this to the model you want to use
@@ -52,6 +51,40 @@ sass_level = DEFAULT_SASS_LEVEL  # Default sass level is 2
 
 # Memory
 MEMORY_FILE = "memory.json"
+
+# Responses
+greetings = [
+    "hi", "hello", "hey", "yo", "sup", "what's up", "whats up",
+    "good morning", "good afternoon", "good evening", "hiya",
+
+    # Name-specific greetings
+    "hi sol",
+    "hello sol",
+    "hey sol",
+    "yo sol",
+    "sup sol",
+    "what's up sol",
+    "whats up sol",
+    "good morning sol",
+    "good afternoon sol",
+    "good evening sol",
+
+    "hey, sol",
+    "hi, sol",
+    "hello, sol",
+    "yo, sol",
+    "sup, sol",
+    "what's up, sol",
+
+    "hey there sol",
+    "hello there sol",
+    "hi there sol",
+
+    "morning sol",
+    "afternoon sol",
+    "evening sol",
+
+    "sol"] 
 
 def load_memory():
     if os.path.exists(MEMORY_FILE):
@@ -71,6 +104,21 @@ def save_memory(memory):
 memory = load_memory()
 
 
+# Sassy responses
+SASSY_RESPONSES = {
+    "response": [
+            "Look who finally showed up.",
+            "Well, well... if it isn't my favorite human.",
+            "Hey. I was starting to enjoy the peace and quiet.",
+            "Yo. What's the mission today?",
+            "You rang?",
+            "Welcome back. I didn't break anything... probably.",
+            "Hey there, trouble.",
+            "Good to see you're still operational.",
+            "You're alive. That's usually a good sign.",
+            "Back again? I respect the commitment."
+        ]
+    }
 
 # War Mode Personality
 def get_war_personality():
@@ -92,9 +140,14 @@ def get_sass_personality(sass_level, current_mode, memory):
         base += "\n\nYou are in war mode."
         
         return base   # <-- only returns if mode is "war"!
-
     
-
+def get_canned_response(user_input):
+    """Checks for simple keyword matches before falling back to the AI."""
+    if user_input.lower() in ["hi", "hello", "hey", "yo", "sup", "what's up", "whats up",
+            "good morning", "good afternoon", "good evening", "hiya", "good morning sol", "good afternoon sol", 
+            "good evening sol", "hello sol", "hi sol", "hey sol", "yo sol", "sup sol", "what's up sol", "whats up sol"]:
+        return random.choice(SASSY_RESPONSES["response"])
+    return None  # no canned match — let the AI handle it
 
         
 # System Personality
@@ -129,59 +182,70 @@ chat_history = [
 type_out(f"{BOT_NAME}: I am online. How can I assist you today?")
 time.sleep(1)
 
+import random
 
 
-# Running the chat loop
-while True:
-    user_input = input("\nYou: ")
-    
-    if user_input.lower().startswith("sol sass "):
-        try:
-            level = int(user_input.lower().replace("sol sass ", "").strip())
-            if level in SASS_LEVELS:
-                sass_level = level
-                type_out(f"{BOT_NAME}: Sass level set to {level}. Buckle up.")
-            else:
-                type_out(f"{BOT_NAME}: Sass levels go from 1 to {len(SASS_LEVELS)}, babe.")
-        except ValueError:
-            type_out(f"{BOT_NAME}: That's not a number. Try 'sol sass 3'.")
-        time.sleep(1)
-        continue   # <-- important, see Bug 8 below
+def run_brain():
+    global sass_level, current_mode, chat_history, memory, BOT_NAME, solresponses
 
-    if user_input.lower() in ["exit", "quit", "shutdown", "sol exit", "sol quit", "sol shutdown"]:
-        type_out("Sol out!")
-        time.sleep(2)
-        break
+    # Running the chat loop
+    while True:
+        user_input = input("\nYou: ")
+        
+        if user_input.lower().startswith("sol sass "):
+            try:
+                level = int(user_input.lower().replace("sol sass ", "").strip())
+                if level in SASS_LEVELS:
+                    sass_level = level
+                    type_out(f"{BOT_NAME}: Sass level set to {level}. Buckle up.")
+                else:
+                    type_out(f"{BOT_NAME}: Sass levels go from 1 to {len(SASS_LEVELS)}, babe.")
+            except ValueError:
+                type_out(f"{BOT_NAME}: That's not a number. Try 'sol sass 3'.")
+            time.sleep(1)
+            continue 
 
-    if user_input.lower() == "sol activate war mode":
-        current_mode = "war"
-        type_out(f"{BOT_NAME}: War mode activated. I am now in battle-ready mode.")
-        time.sleep(2)
-        continue
-    elif user_input.lower() == "sol deactivate war mode":
-        current_mode = "default"
-        type_out(f"{BOT_NAME}: War mode deactivated. I am now in default mode.")
-        time.sleep(2)
-        continue
+        if user_input.lower() in ["exit", "quit", "shutdown", "sol exit", "sol quit", "sol shutdown"]:
+            type_out("Sol out!")
+            time.sleep(2)
+            break
 
-    if user_input.lower().startswith("remember"):
-        fact = user_input.replace("remember", "").strip()
-        memory['facts'].append(fact)
-        save_memory(memory)
-        type_out(f"{BOT_NAME}: I got you. It is saved!")
-        time.sleep(2)
-        continue
+        if user_input.lower() == "sol activate war mode":
+            current_mode = "war"
+            type_out(f"{BOT_NAME}: War mode activated. I am now in battle-ready mode.")
+            time.sleep(2)
+            continue
+        elif user_input.lower() == "sol deactivate war mode":
+            current_mode = "default"
+            type_out(f"{BOT_NAME}: War mode deactivated. I am now in default mode.")
+            time.sleep(2)
+            continue
 
-    chat_history.append({"role": "user", "content": user_input})
+        if user_input.lower().startswith("remember"):
+            fact = user_input.replace("remember", "").strip()
+            memory['facts'].append(fact)
+            save_memory(memory)
+            type_out(f"{BOT_NAME}: I got you. It is saved!")
+            time.sleep(2)
+            continue
 
-    system_prompt = get_sass_personality(sass_level, current_mode, memory)
+        canned = get_canned_response(user_input)
+        if canned:
+            type_out(f"{BOT_NAME}: {canned}\n")
+            continue
 
-    response = ollama.chat(
-        model=MODEL,
-        messages=[{"role": "system", "content": system_prompt}, *chat_history]
-    )
+        chat_history.append({"role": "user", "content": user_input})
 
-    answer = response["message"]["content"]
-    type_out(f"\n{BOT_NAME}: {answer}")
+        system_prompt = get_sass_personality(sass_level, current_mode, memory)
 
-    chat_history.append({"role": "assistant", "content": answer})
+        response = ollama.chat(
+            model=MODEL,
+            messages=[{"role": "system", "content": system_prompt}, *chat_history]
+        )
+
+        answer = response["message"]["content"]
+        type_out(f"\n{BOT_NAME}: {answer}")
+
+        chat_history.append({"role": "assistant", "content": answer})
+
+run_brain()
